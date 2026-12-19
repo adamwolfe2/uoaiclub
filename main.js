@@ -179,26 +179,41 @@ if (!calm) {
   const ask = document.querySelector('.ask'), q = ask.querySelector('legend'), question = q.textContent, reply = { 1: 'One agent. Good place to start.', 3: 'Three agents. That works.', 8: 'Eight agents. Busy desk.', 20: 'Twenty?! Okay, here they come.' }, coder = document.querySelector('.coder'), small = matchMedia('(max-width:820px)');
   const seat = () => { if (small.matches) { coder.prepend(ask); document.querySelector('.stage .mid').after(coder); } else document.querySelector('.seat').prepend(ask); }; small.addEventListener('change', seat); seat();
   let askT; $$('button', ask).forEach(x => x.addEventListener('click', () => { $$('button', ask).forEach(y => y.setAttribute('aria-pressed', y === x)); const n = +x.dataset.n, box = ask.parentNode; q.textContent = reply[n]; box.classList.remove('type'); void box.offsetWidth; box.classList.add('type'); crew = n; clearTimeout(calmT); desk.staff(n); desk.log(null, `You asked for ${n} agent${n > 1 ? 's' : ''}`); clearTimeout(askT); askT = setTimeout(() => { q.textContent = question; }, 4200); }));
-
-  // The photo wall keeps swapping pictures while it is on screen.
-  const cells = $$('.wall img'); let wallOn = false; new IntersectionObserver(([e]) => { wallOn = e.isIntersecting; }).observe(document.querySelector('.wall'));
-  setInterval(() => { if (document.hidden || !wallOn) return; const a = any(cells), c = any(cells), t = a.src; a.src = c.src; c.src = t; }, 420);
 }
 
-// Scrolling clears the desk, then fills the statement with blue letter by letter. Later it grows the hackathon photo wall.
-const hero = document.querySelector('.hero'), stage = document.getElementById('desk'), pin = document.querySelector('.pin'), read = document.querySelector('.read'), hack = document.querySelector('.hack'), nav = document.querySelector('.nav');
-const text = read.textContent; read.innerHTML = `<span class="sr">${text}</span><span aria-hidden="true">${text.split(' ').map(w => `<span class="wd">${[...w].map(c => `<i>${c}</i>`).join('')}</span>`).join(' ')}</span>`;
+// QuackHacks: one duck for each of the 161 hackers. Scrolling runs the clock down while they file in.
+const hack = document.querySelector('.hack'), flock = document.querySelector('.flock'), HACKERS = 161, clockEl = document.querySelector('[data-clock]'), tallies = $$('[data-run]');
+const ducks = Array.from({ length: HACKERS }, () => { const d = document.createElement('i'); d.style.setProperty('--w', rand(0, .35).toFixed(2) + 's'); flock.append(d); return d; });
+const order = ducks.map((d, i) => [Math.random(), i]).sort((m, n) => m[0] - n[0]).map(m => m[1]);
+const seatDucks = () => { const rows = innerWidth > 820 ? 5 : 7, per = Math.ceil(HACKERS / rows); ducks.forEach((d, i) => { const r = i / per | 0, c = i % per, n = Math.min(per, HACKERS - r * per); d.style.left = `${((c + (r % 2 ? .75 : .25)) / n * 104 - 3 + rand(-.5, .5)).toFixed(2)}%`; d.style.bottom = `calc(var(--step) * ${rows - 1 - r} - var(--dk) * .1 + ${rand(-3, 3).toFixed(1)}px)`; d.style.zIndex = r; d.classList.toggle('back', Math.random() < .4); }); };
+seatDucks(); matchMedia('(max-width:820px)').addEventListener('change', seatDucks);
+let hackN = -1, cheered = false;
+const hop = (d, ms = 0) => setTimeout(() => { d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop'); }, ms);
+const runHack = w => {
+  const t = Math.max(0, Math.min(1, (w + .25) / .85)), n = Math.round(t * HACKERS); hack.style.setProperty('--run', Math.max(-.5, Math.min(1.5, w)).toFixed(4));
+  if (n === hackN) return; hackN = n;
+  order.forEach((d, i) => ducks[d].classList.toggle('in', i < n));
+  const left = Math.round((1 - t) * 1440); clockEl.textContent = `${String(left / 60 | 0).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  tallies.forEach(e => { e.textContent = Math.round(e.dataset.run * t); });
+  if (t === 1 && !cheered) { cheered = true; ducks.forEach(d => hop(d, parseFloat(d.style.left) * 6)); } else if (t < .9) cheered = false;
+};
+if (calm) ducks.forEach(d => d.classList.add('in')); else { hack.querySelector('dt').textContent = 'left on the clock'; flock.addEventListener('pointerover', e => { if (e.target !== flock) hop(e.target); }); }
+
+// Scrolling clears the desk, then fills the statement with blue letter by letter. Later it runs the hackathon clock.
+const hero = document.querySelector('.hero'), stage = document.getElementById('desk'), pin = document.querySelector('.pin'), read = document.querySelector('.read'), nav = document.querySelector('.nav');
+const lines = $$('.ln', read).map(l => l.textContent), split = t => t.split(' ').map(w => `<span class="wd">${[...w].map(c => `<i>${c}</i>`).join('')}</span>`).join(' ');
+read.innerHTML = `<span class="sr">${lines.join(' ')}</span><span aria-hidden="true">${lines.map(t => `<span class="ln">${split(t)}</span>`).join(' ')}</span>`;
 const chars = $$('i', read).map(el => ({ el, k: -1 })), span = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 const marks = [['start', 'Start here'], ['meetings', 'Meetings'], ['trips', 'Company trips'], ['quackhacks', 'QuackHacks'], ['projects', 'Projects'], ['tech-team', 'Tech Team'], ['quotes', 'What members say'], ['partner', 'Work with us'], ['faq', 'Questions'], ['join', 'Come join us']].map(([id, t]) => [document.getElementById(id), t]), where = document.querySelector('.where');
 let M; const measure = () => { const wide = innerWidth > 820, top = hack.getBoundingClientRect().top + scrollY; M = { wide, from: wide ? 0 : stage.offsetHeight, run: Math.max(1, hero.offsetHeight - (wide ? 0 : stage.offsetHeight) - innerHeight), hack: top, hackRun: Math.max(1, hack.offsetHeight - innerHeight) }; };
-const EDGE = 16; // letters that are part-way to blue at any moment
+const EDGE = 12; // letters that are part-way to blue at any moment
 const render = y => {
   const v = (y - M.from) / M.run, w = (y - M.hack) / M.hackRun;
   if (!calm && M.wide) {
     stage.style.setProperty('--p', ease(span(v, .01, .2)).toFixed(4)); pin.style.setProperty('--t', ease(span(v, .05, .25)).toFixed(4)); hero.classList.toggle('reading', v > .02);
-    hack.style.setProperty('--q', ease(span(w, -.35, .5)).toFixed(4)); hack.style.setProperty('--w', span(w, .5, .7).toFixed(3));
     desk.away = v > .03; desk.live = desk.seen && !desk.away;
   }
+  if (!calm) runHack(w);
   const head = calm ? Infinity : span(v, M.wide ? .22 : -.12, .88) * (chars.length + EDGE);
   chars.forEach((c, i) => { const k = Math.max(0, Math.min(1, (head - i) / EDGE)); if (k !== c.k) { c.k = k; c.el.style.setProperty('--k', (k * 100).toFixed(1) + '%'); } });
   nav.classList.toggle('past', y > innerHeight * .5);
