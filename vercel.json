@@ -1,0 +1,16 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/(our-team|old-home|home)", "destination": "/", "permanent": false },
+    { "source": "/(speakers|blog)", "destination": "/#meetings", "permanent": false },
+    { "source": "/blog/:slug*", "destination": "/#meetings", "permanent": false },
+    { "source": "/(projects|ai-tools)", "destination": "/#projects", "permanent": false },
+    { "source": "/(businesses|clubs|faculty)", "destination": "/#partner", "permanent": false },
+    { "source": "/join", "destination": "https://uoregon.fillout.com/join", "permanent": false },
+    { "source": "/discord", "destination": "https://uoregon.fillout.com/discord", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
+    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }, { "key": "X-Frame-Options", "value": "SAMEORIGIN" }] }
+  ]
+}
