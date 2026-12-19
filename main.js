@@ -17,7 +17,11 @@ const seen = new IntersectionObserver(es => es.forEach(e => {
   if (e.target.dataset.n) count(e.target);
   $$('[data-n]', e.target).forEach(count);
 }), { rootMargin: '0px 0px -8% 0px' });
-$$('.rise,.wipe').forEach(el => seen.observe(el));
+$$('.rise').forEach(el => seen.observe(el));
+
+// Browsers skip lazy images that are clipped or in a closed tab, so start each section's photos two screens early.
+const near = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; near.unobserve(e.target); $$('img[loading=lazy]', e.target).forEach(i => { i.loading = 'eager'; }); }), { rootMargin: '200% 0px' });
+$$('main > section').forEach(s => near.observe(s));
 
 // Videos load and play only on screen.
 const play = v => { if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } v.play().catch(() => { /* autoplay refused: the poster stays */ }); };
